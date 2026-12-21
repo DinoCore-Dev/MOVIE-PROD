@@ -1,0 +1,59 @@
+{
+  "name": "frameforge-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Unlimited local video upscaling and noise reduction for Windows",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "desktop": "electron .",
+    "desktop:dev": "concurrently -k \"vite --host 0.0.0.0\" \"wait-on http://localhost:5173 && electron .\"",
+    "dist:win": "npm run build && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.1",
+    "wait-on": "^8.0.1"
+  },
+  "overrides": {
+    "glob": "^14.0.9",
+    "minimatch": "^11.0.20",
+    "semver": "^7.8.6",
+    "tar": "^8.1.12",
+    "temp": "^0.9.4"
+  },
+  "build": {
+    "appId": "com.dinocore.frameforge",
+    "productName": "FrameForge",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "FrameForge-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
