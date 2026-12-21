@@ -21,7 +21,7 @@ The Windows installer is built by GitHub Actions for the `Windows installer` wor
 1. Open the repository's **Actions** tab.
 2. Select a successful **Windows installer** run on the current branch.
 3. Download the `FrameForge-Windows-Installer` artifact and extract it.
-4. Run `FrameForge-Setup-0.1.0.exe` and follow the installer.
+4. Run `FrameForge-Setup-0.1.1.exe` and follow the installer.
 
 After installation, launch FrameForge from the Start menu. It includes the video engine. The app may show a Windows SmartScreen warning until the installer is code-signed; only install builds from the expected repository/workflow.
 
