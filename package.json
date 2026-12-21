@@ -14,6 +14,7 @@
     "dist:win": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
+    "ffmpeg-static": "^5.3.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -45,7 +46,21 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "node_modules/ffmpeg-static/**/*",
       "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "extraResources": [
+      {
+        "from": "THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "LICENSE-FFMPEG-GPL-3.0.txt",
+        "to": "LICENSE-FFMPEG-GPL-3.0.txt"
+      }
     ],
     "win": {
       "target": "nsis",

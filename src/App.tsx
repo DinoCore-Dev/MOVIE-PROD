@@ -23,8 +23,8 @@ import {
   ScanLine,
   Settings2,
   ShieldCheck,
-  Sparkles,
   Trash2,
+  Waves,
   WandSparkles,
   X,
   Zap,
@@ -35,6 +35,7 @@ type Clip = {
   name: string;
   size: number;
   url: string;
+  fps?: number;
   path?: string;
   duration?: number;
   width?: number;
@@ -59,11 +60,14 @@ export default function App() {
   const [mode, setMode] = useState<Mode>("Both");
   const [scale, setScale] = useState(2);
   const [denoise, setDenoise] = useState(45);
+  const [interpolation, setInterpolation] = useState(false);
+  const [fpsMultiplier, setFpsMultiplier] = useState(2);
   const [preset, setPreset] = useState("Balanced");
   const [outputFolder, setOutputFolder] = useState("Same folder as source");
   const [system, setSystem] = useState<{
     available: boolean;
     version: string;
+    bundled: boolean;
   } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [scan, setScan] = useState(false);
@@ -89,6 +93,9 @@ export default function App() {
     activeClip?.width && activeClip.height
       ? `${activeClip.width * (mode === "Denoise" ? 1 : scale)} × ${activeClip.height * (mode === "Denoise" ? 1 : scale)}`
       : "—";
+  const outputFps = activeClip?.fps
+    ? `${(activeClip.fps * (interpolation ? fpsMultiplier : 1)).toFixed(2)} fps`
+    : "Source rate";
 
   useEffect(() => {
     if (window.frameforge) window.frameforge.checkSystem().then(setSystem);
@@ -140,6 +147,7 @@ export default function App() {
         duration: file.duration,
         width: file.width,
         height: file.height,
+        fps: file.fps,
         url: "",
         status: "ready" as const,
         progress: 0,
@@ -193,20 +201,27 @@ export default function App() {
   const processQueue = async () => {
     if (!window.frameforge) {
       setNotice(
-        "Video processing runs in the Windows desktop app. Download the installer and add FFmpeg to PATH to start a real render.",
+        "Video rendering is available in the installed Windows app. This browser view is for preview only.",
       );
       return;
     }
     if (!system?.available) {
       setNotice(
-        "FFmpeg was not found. Install FFmpeg and add it to your Windows PATH, then reopen FrameForge.",
+        "The bundled video engine is unavailable. Reinstall FrameForge or contact support.",
+      );
+      return;
+    }
+    const clipsToRender = clips.filter(
+      (row) => row.status === "ready" || row.status === "cancelled",
+    );
+    if (interpolation && clipsToRender.some((clip) => !clip.fps)) {
+      setNotice(
+        "Frame interpolation needs a readable source frame rate. One or more queued clips do not report FPS.",
       );
       return;
     }
     let wasStopped = false;
-    for (const clip of clips.filter(
-      (row) => row.status === "ready" || row.status === "cancelled",
-    )) {
+    for (const clip of clipsToRender) {
       const destination =
         outputFolder === "Same folder as source"
           ? clip.path!.replace(/\.[^.\\/]+$/, "") + "-enhanced.mp4"
@@ -225,6 +240,9 @@ export default function App() {
         scale: mode === "Denoise" ? 1 : scale,
         denoise: mode === "Upscale" ? 0 : denoise,
         quality: preset,
+        interpolate: interpolation,
+        fps: clip.fps || 0,
+        fpsMultiplier,
       });
       const wasCancelled = result.error === "Render cancelled by user.";
       setClips((rows) =>
@@ -372,8 +390,10 @@ export default function App() {
             <small>
               {window.frameforge
                 ? system?.available
-                  ? "FFmpeg detected"
-                  : "Install FFmpeg to render"
+                  ? system.bundled
+                    ? "Built-in video engine"
+                    : "System video engine"
+                  : "Repair or reinstall the app"
                 : "Desktop app required to render"}
             </small>
           </div>
@@ -408,7 +428,7 @@ export default function App() {
               aria-label="Help"
               onClick={() =>
                 setNotice(
-                  "Add clips, pick a workflow, then render. Upscaling uses Lanczos; noise reduction uses FFmpeg hqdn3d.",
+                  "Upscaling uses Lanczos. Noise reduction uses hqdn3d. Frame interpolation uses motion-compensated in-between frames and takes longer to render.",
                 )
               }
             >
@@ -505,7 +525,7 @@ export default function App() {
                       <small title={clip.error}>
                         {clip.error
                           ? clip.error
-                          : `${clip.width ? `${clip.width} × ${clip.height}` : "Video"} ${clip.duration ? `· ${fmtTime(clip.duration)}` : ""} · ${fmtSize(clip.size)}`}
+                          : `${clip.width ? `${clip.width} × ${clip.height}` : "Video"} ${clip.duration ? `· ${fmtTime(clip.duration)}` : ""} ${clip.fps ? `· ${clip.fps.toFixed(2)} fps` : ""} · ${fmtSize(clip.size)}`}
                       </small>
                     </span>
                     <span className={`status-tag ${clip.status}`}>
@@ -707,6 +727,12 @@ export default function App() {
                   {activeClip?.duration ? fmtTime(activeClip.duration) : "—"}
                 </b>
               </div>
+              <div>
+                <span>FRAME RATE</span>
+                <b>
+                  {activeClip?.fps ? `${activeClip.fps.toFixed(2)} fps` : "—"}
+                </b>
+              </div>
             </div>
             <div className="preview-foot">
               <Info size={13} /> Preview plays the original. Your enhanced
@@ -732,6 +758,8 @@ export default function App() {
                   setMode("Both");
                   setScale(2);
                   setDenoise(45);
+                  setInterpolation(false);
+                  setFpsMultiplier(2);
                   setPreset("Balanced");
                 }}
               >
@@ -748,7 +776,7 @@ export default function App() {
                   {item === "Upscale" ? (
                     <ArrowUpRight size={13} />
                   ) : item === "Denoise" ? (
-                    <Sparkles size={13} />
+                    <Waves size={13} />
                   ) : (
                     <Zap size={13} />
                   )}{" "}
@@ -814,6 +842,55 @@ export default function App() {
                 </div>
               </div>
             )}
+            <div
+              className={`interpolation-control ${interpolation ? "enabled" : ""}`}
+            >
+              <label className="interpolation-toggle">
+                <input
+                  type="checkbox"
+                  checked={interpolation}
+                  disabled={!activeClip?.fps}
+                  onChange={(event) => setInterpolation(event.target.checked)}
+                />
+                <span className="toggle-track" aria-hidden="true">
+                  <span />
+                </span>
+                <span className="interpolation-copy">
+                  <b>Frame interpolation</b>
+                  <small>
+                    {activeClip?.fps
+                      ? `Generate smooth in-between frames · source ${activeClip.fps.toFixed(2)} fps`
+                      : activeClip
+                        ? "Could not detect this clip's frame rate"
+                        : "Add a clip to detect its frame rate"}
+                  </small>
+                </span>
+              </label>
+              {interpolation && (
+                <div className="interpolation-options">
+                  <label htmlFor="fps-multiplier">Output frame rate</label>
+                  <div className="select-wrap">
+                    <select
+                      id="fps-multiplier"
+                      value={fpsMultiplier}
+                      onChange={(event) =>
+                        setFpsMultiplier(Number(event.target.value))
+                      }
+                    >
+                      {[2, 3, 4].map((multiplier) => (
+                        <option key={multiplier} value={multiplier}>
+                          {multiplier}× ·{" "}
+                          {activeClip?.fps
+                            ? `${(activeClip.fps * multiplier).toFixed(2)} fps`
+                            : "source fps"}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} />
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="control-block preset-block">
               <div className="control-label">
                 <div>
@@ -855,14 +932,16 @@ export default function App() {
                 <span>MP4 · H.264</span>
                 <span className="output-separator" />
                 <span>{outputResolution}</span>
+                <span className="output-separator" />
+                <span>{outputFps}</span>
               </div>
             </div>
             <div className="settings-spacer" />
             <div className="render-note">
               <Cpu size={14} />
               <span>
-                Uses your PC's CPU. GPU acceleration depends on your FFmpeg
-                build.
+                Runs on your PC's CPU. Frame interpolation can substantially
+                increase render time.
               </span>
             </div>
             <button
@@ -883,7 +962,7 @@ export default function App() {
               <ArrowUpRight size={16} />
             </button>
             <div className="render-subtext">
-              Free and unlimited · Files stay on this PC
+              No usage limit · Originals are preserved
             </div>
           </div>
         </section>

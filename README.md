@@ -1,65 +1,67 @@
 # FrameForge — Local Video Lab
 
-An unlimited, local-first Windows desktop MVP for batch video upscaling and noise reduction. No accounts, credits, cloud uploads, or artificial queue limits. The interface also runs in a browser as a preview; real video rendering is enabled in the Electron desktop app.
+A Windows desktop video utility for local batch upscaling, noise cleanup, and motion-compensated frame interpolation. The Windows installer includes FFmpeg; users do **not** need VS Code, Node.js, or a separate FFmpeg setup to use the installed application. No account or cloud upload is required.
 
-## What works today
+## What works
 
-- Add multiple local video files, drag-and-drop, select clips, inspect metadata, preview browser-added clips, and scan source details.
-- Choose 2×, 3×, or 4× Lanczos scaling, tune denoising, and select an H.264 render profile.
-- Render queue jobs locally through FFmpeg; keep the source unchanged and write a separate `-enhanced.mp4` file.
-- Track render progress, stop a render, set an output folder, and see FFmpeg readiness at a glance.
-- Windows installer packaging via electron-builder.
+- Add multiple clips with the native Windows file picker or drag-and-drop; inspect size, duration, resolution, and detected source frame rate.
+- Upscale at 2×, 3×, or 4× using Lanczos resizing.
+- Reduce noise using FFmpeg `hqdn3d` with an adjustable strength.
+- Optionally generate in-between frames using FFmpeg `minterpolate` at 2×, 3×, or 4× the detected source frame rate. This is motion-compensated interpolation, not AI frame generation, and can render much more slowly on a CPU.
+- Render local H.264 MP4 copies, monitor queue progress, stop the current render, and choose an output folder. Original files are not overwritten.
 
-**Important:** The current upscaler is high-quality Lanczos resizing, not a neural/AI super-resolution model. Noise reduction uses FFmpeg's `hqdn3d` filter. A future AI model (for example, an appropriately licensed Real-ESRGAN integration) should be optional and should report its hardware/model requirements clearly. “Unlimited” means no product-enforced usage cap; processing speed and maximum practical resolution still depend on your PC, storage, and the chosen model/codec.
+**Upscaling is not AI super-resolution.** Lanczos makes a larger image by resampling existing pixels; it cannot reconstruct detail that was not in the source. Interpolation creates estimated intermediate frames and may create motion artifacts on difficult footage. Review a short section before processing a long video.
 
-## Run the UI preview
+“Unlimited” means there is no product usage quota. Real limits are your computer's processing speed, memory, and disk space.
 
-```bash
-npm install
+## Install the Windows application
+
+The Windows installer is built by GitHub Actions for the `Windows installer` workflow. To download it:
+
+1. Open the repository's **Actions** tab.
+2. Select a successful **Windows installer** run on the current branch.
+3. Download the `FrameForge-Windows-Installer` artifact and extract it.
+4. Run `FrameForge-Setup-0.1.0.exe` and follow the installer.
+
+After installation, launch FrameForge from the Start menu. It includes the video engine. The app may show a Windows SmartScreen warning until the installer is code-signed; only install builds from the expected repository/workflow.
+
+## Run from VS Code (development only)
+
+Install Node.js 22 LTS and Git, clone the branch, then:
+
+```powershell
+git clone --branch arena/6524236c-movie-prod https://github.com/DinoCore-Dev/MOVIE-PROD.git
+cd MOVIE-PROD
+npm ci
+npm run desktop:dev
+```
+
+For a browser-only UI preview (no video rendering):
+
+```powershell
 npm run dev
 ```
 
-The browser preview is for exploring the interface and adding browser-local preview clips. It does not render files. Rendering must run in the desktop shell.
+Then open `http://localhost:5173`.
 
-## Run the Windows desktop app from source
+## Build an installer yourself
 
-1. Install Node.js (LTS) and FFmpeg, including `ffmpeg` and `ffprobe` on your Windows `PATH`.
-2. Open a terminal in this folder and run:
+On Windows with Node.js 22 LTS:
 
-   ```bash
-   npm install
-   npm run desktop:dev
-   ```
-
-3. In the app, add videos, select an enhancement and output folder, then choose **Render**.
-
-If FFmpeg is installed after launching FrameForge, close and reopen the app so the engine check refreshes. The app processes one queue item at a time. Audio is copied when the input codec supports it; a source with incompatible audio may need a future audio-transcode fallback.
-
-## Build the Windows installer
-
-On Windows (recommended), with dependencies installed:
-
-```bash
+```powershell
+npm ci
 npm run dist:win
 ```
 
-The installer is written to `release/`. Electron's native runtime download can fail in restricted/network-inspected environments; rerun the install/build on a normal Windows development network if that happens. Do not distribute a build until you have tested representative files and confirmed all bundled/runtime dependencies meet their licenses.
+The installer is written to `release/`. The repository also includes `.github/workflows/windows-installer.yml`, which builds a Windows installer on pushes to `main` and `arena/**` and uploads a 30-day Actions artifact.
 
-## Implementation
+## Implementation and licensing
 
-- React + TypeScript + Vite renderer
-- Electron `contextIsolation` and a minimal preload bridge; no Node integration in the UI
-- FFmpeg launched with argument arrays (not a shell command)
-- UI prefers reduced motion and uses a Windows-native system font stack
+- React + TypeScript + Vite renderer, packaged with Electron.
+- Electron context isolation and a small preload API; Node integration is disabled in the renderer.
+- FFmpeg is bundled from `ffmpeg-static` and launched with argument arrays (not a shell command).
+- The bundled FFmpeg binary is declared GPL-3.0-or-later by its package. See `THIRD_PARTY_NOTICES.md` and `LICENSE-FFMPEG-GPL-3.0.txt`; assess source-availability obligations before redistributing the installer.
 
 ## Roles recommendation
 
-This is a single-user Windows desktop tool, not a library-management system. **Do not add Admin / Librarian / Staff roles to the video app.** They add account and permission complexity without a real multi-user need. Let Windows user accounts and file permissions protect local footage. If shared team workflows are added later, use only the permissions needed (for example, Owner / Editor / Viewer) and keep processing access local unless a secure server is deliberately built.
-
-## Roadmap
-
-1. Add automated tests for FFmpeg argument generation and queue recovery.
-2. Ship an optional, separately licensed AI model with GPU detection, VRAM estimates, model downloads and fallback handling.
-3. Add pause/resume, restart-on-failure, output-size estimates and a more detailed progress/ETA view.
-4. Add explicit audio fallback/transcoding and subtitle/metadata preservation tests.
-5. Sign Windows installers and publish checksums/releases after testing on clean Windows machines.
+This is a single-user desktop tool, not a library-management system. Admin / Librarian / Staff roles do not belong in this app. Windows accounts and file permissions are the appropriate local access boundary. If team features are added later, use a small permission-based role set such as Owner, Editor, and Viewer.
