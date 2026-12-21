@@ -96,6 +96,13 @@ export default function App() {
   const outputFps = activeClip?.fps
     ? `${(activeClip.fps * (interpolation ? fpsMultiplier : 1)).toFixed(2)} fps`
     : "Source rate";
+  const highWorkload = Boolean(
+    activeClip?.width &&
+    activeClip.height &&
+    (activeClip.width * (mode === "Denoise" ? 1 : scale) > 4096 ||
+      activeClip.height * (mode === "Denoise" ? 1 : scale) > 2160 ||
+      (interpolation && (activeClip.fps || 0) * fpsMultiplier > 60)),
+  );
 
   useEffect(() => {
     if (window.frameforge) window.frameforge.checkSystem().then(setSystem);
@@ -108,7 +115,10 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (notice) {
-      const timer = window.setTimeout(() => setNotice(""), 4200);
+      const timer = window.setTimeout(
+        () => setNotice(""),
+        notice.startsWith("Render error") ? 12000 : 4200,
+      );
       return () => window.clearTimeout(timer);
     }
   }, [notice]);
@@ -218,6 +228,22 @@ export default function App() {
       setNotice(
         "Frame interpolation needs a readable source frame rate. One or more queued clips do not report FPS.",
       );
+      return;
+    }
+    const highLoad = clipsToRender.some((clip) => {
+      const factor = mode === "Denoise" ? 1 : scale;
+      return (
+        (clip.width || 0) * factor > 4096 ||
+        (clip.height || 0) * factor > 2160 ||
+        (interpolation && (clip.fps || 0) * fpsMultiplier > 60)
+      );
+    });
+    if (
+      highLoad &&
+      !window.confirm(
+        "This job creates very large frames or a high frame rate. Rendering may take a long time or run out of memory. Try a short sample first. Continue anyway?",
+      )
+    ) {
       return;
     }
     let wasStopped = false;
@@ -408,7 +434,7 @@ export default function App() {
         </button>
         <div className="sidebar-footer">
           <span>FrameForge</span>
-          <span className="version">v0.1.0</span>
+          <span className="version">v{__APP_VERSION__}</span>
         </div>
       </aside>
 
@@ -508,6 +534,11 @@ export default function App() {
                       onClick={() => {
                         setSelected(clip.id);
                         setScanDone(false);
+                        if (clip.error) {
+                          setNotice(
+                            `Render error for ${clip.name}: ${clip.error}`,
+                          );
+                        }
                       }}
                     >
                       <span className="row-index">
@@ -919,6 +950,12 @@ export default function App() {
                     : "H.264 high quality · CRF 18"}
               </div>
             </div>
+            {highWorkload && (
+              <div className="workload-warning">
+                <Info size={13} />
+                <span>Heavy render settings. Test a short sample first.</span>
+              </div>
+            )}
             <div className="output-card">
               <div className="output-top">
                 <span>

@@ -38,6 +38,8 @@ jobs:
             exit $buildExit
           }
           Get-Content installer-build.log -Tail 35
+      - name: Verify packaged FFmpeg launches
+        run: node .github/scripts/verify-packaged-ffmpeg.cjs
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:

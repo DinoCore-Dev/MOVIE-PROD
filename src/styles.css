@@ -1349,6 +1349,24 @@ button:disabled {
   font-weight: 600;
 }
 
+.workload-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 12px 9px;
+  padding: 7px 8px;
+  color: #744c0a;
+  background: #fff5df;
+  border: 1px solid #ecd8a9;
+  border-radius: 4px;
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.workload-warning svg {
+  flex: none;
+}
+
 .preset-block {
   padding-bottom: 10px;
 }
@@ -1924,32 +1942,17 @@ button:disabled {
   .settings-panel > .control-block {
     padding-bottom: 11px;
   }
-  .settings-panel .interpolation-control {
+  .settings-panel .interpolation-control,
+  .settings-panel .workload-warning {
     grid-column: 1 / -1;
-  }
-  .settings-panel .output-card {
-    grid-column: 1;
-    grid-row: 5;
   }
   .settings-panel .settings-spacer {
     display: none;
   }
-  .settings-panel .render-note {
-    grid-column: 2;
-    grid-row: 6;
-    align-self: center;
-  }
-  .settings-panel .render-button {
-    grid-column: 2;
-    grid-row: 7;
-  }
+  .settings-panel .render-note,
+  .settings-panel .render-button,
   .settings-panel .render-subtext {
-    grid-column: 2;
-    grid-row: 8;
-  }
-  .settings-panel .preset-block {
-    grid-column: 2;
-    grid-row: 5;
+    grid-column: 1 / -1;
   }
   .queue-panel,
   .preview-panel {

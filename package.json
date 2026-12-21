@@ -1,7 +1,7 @@
 {
   "name": "frameforge-video",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Unlimited local video upscaling and noise reduction for Windows",
   "main": "electron/main.cjs",
   "type": "module",

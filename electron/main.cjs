@@ -9,13 +9,23 @@ let active = new Map();
 function getFfmpegPath() {
   try {
     const bundledPath = require("ffmpeg-static");
+    if (app.isPackaged) {
+      const packagedBinary = path.join(
+        process.resourcesPath,
+        "app.asar.unpacked",
+        "node_modules",
+        "ffmpeg-static",
+        "ffmpeg.exe",
+      );
+      if (fs.existsSync(packagedBinary)) return packagedBinary;
+    }
     if (bundledPath) {
       const unpackedPath = bundledPath.replace(
         /app\.asar([\/])/,
         "app.asar.unpacked$1",
       );
       if (fs.existsSync(unpackedPath)) return unpackedPath;
-      if (fs.existsSync(bundledPath)) return bundledPath;
+      if (!app.isPackaged && fs.existsSync(bundledPath)) return bundledPath;
     }
   } catch {}
   return "ffmpeg";
@@ -158,7 +168,11 @@ ipcMain.handle("job:start", async (event, job) => {
     "-nostats",
     job.outputPath,
   );
-  const child = spawn(getFfmpegPath(), ffmpegArgs, { windowsHide: true });
+  const executable = getFfmpegPath();
+  const child = spawn(executable, ffmpegArgs, {
+    windowsHide: true,
+    cwd: path.dirname(job.inputPath),
+  });
   active.set(job.id, child);
   let buffer = "";
   child.stdout.on("data", (data) => {
@@ -184,7 +198,10 @@ ipcMain.handle("job:start", async (event, job) => {
   return await new Promise((resolve) => {
     child.on("error", (err) => {
       active.delete(job.id);
-      resolve({ ok: false, error: err.message });
+      resolve({
+        ok: false,
+        error: `${err.code || "SPAWN_ERROR"}: ${err.message}`,
+      });
     });
     child.on("close", (code) => {
       active.delete(job.id);
