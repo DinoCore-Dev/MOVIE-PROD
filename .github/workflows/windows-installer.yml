@@ -11,7 +11,7 @@ on:
       - "docs/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows-installer:
@@ -40,10 +40,31 @@ jobs:
           Get-Content installer-build.log -Tail 35
       - name: Verify packaged FFmpeg launches
         run: node .github/scripts/verify-packaged-ffmpeg.cjs
-      - name: Upload installer
+      - name: Package installer and notices as ZIP
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $installer = "release/FrameForge-Setup-$version.exe"
+          $archive = "release/FrameForge-Windows-$version.zip"
+          Compress-Archive -Path @($installer, "THIRD_PARTY_NOTICES.md", "LICENSE-FFMPEG-GPL-3.0.txt") -DestinationPath $archive -CompressionLevel Optimal -Force
+          "INSTALLER_ZIP=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Publish preview release
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $notes = @"
+          Windows x64 preview installer for FrameForge.
+
+          Extract the ZIP, then run FrameForge-Setup-$env:APP_VERSION.exe. FFmpeg is bundled. This preview is unsigned, so Windows SmartScreen may display a warning. See THIRD_PARTY_NOTICES.md for the bundled FFmpeg license.
+          "@
+          gh release create "v$env:APP_VERSION" "$env:INSTALLER_ZIP" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "FrameForge $env:APP_VERSION — Windows" --notes $notes --prerelease
+      - name: Upload installer ZIP artifact
         uses: actions/upload-artifact@v4
         with:
           name: FrameForge-Windows-Installer
-          path: release/FrameForge-Setup-*.exe
+          path: release/FrameForge-Windows-*.zip
           if-no-files-found: error
           retention-days: 30

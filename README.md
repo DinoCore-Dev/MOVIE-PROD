@@ -16,12 +16,7 @@ A Windows desktop video utility for local batch upscaling, noise cleanup, and mo
 
 ## Install the Windows application
 
-The Windows installer is built by GitHub Actions for the `Windows installer` workflow. To download it:
-
-1. Open the repository's **Actions** tab.
-2. Select a successful **Windows installer** run on the current branch.
-3. Download the `FrameForge-Windows-Installer` artifact and extract it.
-4. Run `FrameForge-Setup-0.1.2.exe` and follow the installer.
+The Windows installer ZIP is published in the repository's **Releases** page. Open the latest `FrameForge` Windows prerelease, download `FrameForge-Windows-<version>.zip`, extract it, and run the included `FrameForge-Setup-<version>.exe`. GitHub Actions also keeps a 30-day ZIP artifact for each build.
 
 After installation, launch FrameForge from the Start menu. It includes the video engine. The app may show a Windows SmartScreen warning until the installer is code-signed; only install builds from the expected repository/workflow.
 
