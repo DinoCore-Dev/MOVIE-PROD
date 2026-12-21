@@ -499,64 +499,65 @@ export default function App() {
             ) : (
               <div className="clip-list">
                 {clips.map((clip, index) => (
-                  <button
+                  <div
                     key={clip.id}
                     className={`clip-row ${selected === clip.id ? "selected" : ""}`}
-                    onClick={() => {
-                      setSelected(clip.id);
-                      setScanDone(false);
-                    }}
                   >
-                    <span className="row-index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="clip-thumb">
-                      {clip.url ? (
-                        <video src={clip.url} muted preload="metadata" />
-                      ) : (
-                        <FileVideo2 size={18} />
-                      )}
-                      <span className="thumb-play">
-                        <Play size={9} fill="currentColor" />
+                    <button
+                      className="clip-select"
+                      onClick={() => {
+                        setSelected(clip.id);
+                        setScanDone(false);
+                      }}
+                    >
+                      <span className="row-index">
+                        {String(index + 1).padStart(2, "0")}
                       </span>
-                    </span>
-                    <span className="clip-info">
-                      <b title={clip.name}>{clip.name}</b>
-                      <small title={clip.error}>
-                        {clip.error
-                          ? clip.error
-                          : `${clip.width ? `${clip.width} × ${clip.height}` : "Video"} ${clip.duration ? `· ${fmtTime(clip.duration)}` : ""} ${clip.fps ? `· ${clip.fps.toFixed(2)} fps` : ""} · ${fmtSize(clip.size)}`}
-                      </small>
-                    </span>
-                    <span className={`status-tag ${clip.status}`}>
-                      {clip.status === "processing"
-                        ? "Rendering"
-                        : clip.status === "done"
-                          ? "Complete"
-                          : clip.status === "error"
-                            ? "Error"
-                            : clip.status === "cancelled"
-                              ? "Stopped"
-                              : "Ready"}
-                    </span>
-                    <span className="row-progress">
-                      {clip.status === "processing" ? (
-                        `${clip.progress}%`
-                      ) : clip.status === "done" ? (
-                        <Check size={14} />
-                      ) : null}
-                    </span>
+                      <span className="clip-thumb">
+                        {clip.url ? (
+                          <video src={clip.url} muted preload="metadata" />
+                        ) : (
+                          <FileVideo2 size={18} />
+                        )}
+                        <span className="thumb-play">
+                          <Play size={9} fill="currentColor" />
+                        </span>
+                      </span>
+                      <span className="clip-info">
+                        <b title={clip.name}>{clip.name}</b>
+                        <small title={clip.error}>
+                          {clip.error
+                            ? clip.error
+                            : `${clip.width ? `${clip.width} × ${clip.height}` : "Video"} ${clip.duration ? `· ${fmtTime(clip.duration)}` : ""} ${clip.fps ? `· ${clip.fps.toFixed(2)} fps` : ""} · ${fmtSize(clip.size)}`}
+                        </small>
+                      </span>
+                      <span className={`status-tag ${clip.status}`}>
+                        {clip.status === "processing"
+                          ? "Rendering"
+                          : clip.status === "done"
+                            ? "Complete"
+                            : clip.status === "error"
+                              ? "Error"
+                              : clip.status === "cancelled"
+                                ? "Stopped"
+                                : "Ready"}
+                      </span>
+                      <span className="row-progress">
+                        {clip.status === "processing" ? (
+                          `${clip.progress}%`
+                        ) : clip.status === "done" ? (
+                          <Check size={14} />
+                        ) : null}
+                      </span>
+                    </button>
                     <button
                       className="remove-row"
                       aria-label={`Remove ${clip.name}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        removeClip(clip.id);
-                      }}
+                      onClick={() => removeClip(clip.id)}
                     >
                       <X size={14} />
                     </button>
-                  </button>
+                  </div>
                 ))}
               </div>
             )}
