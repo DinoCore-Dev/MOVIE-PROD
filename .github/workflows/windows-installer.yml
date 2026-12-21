@@ -30,12 +30,14 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          npm run dist:win *>&1 | Tee-Object -FilePath installer-build.log
-          if ($LASTEXITCODE -ne 0) {
-            $details = (Get-Content installer-build.log -Tail 40) -join "`n"
+          cmd /d /s /c "npm run dist:win > installer-build.log 2>&1"
+          $buildExit = $LASTEXITCODE
+          if ($buildExit -ne 0) {
+            $details = (Get-Content installer-build.log -Tail 80) -join " | "
             Write-Output "::error title=Installer build details::$details"
-            exit $LASTEXITCODE
+            exit $buildExit
           }
+          Get-Content installer-build.log -Tail 35
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
